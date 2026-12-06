@@ -1516,5 +1516,84 @@ route();
 </script>
 <div class="pl-modal" id="plModal" hidden role="dialog" aria-modal="true" aria-label="Wedding planning"><div class="pl-box"><div class="pl-top"><span><span data-l="vi">Gửi nhu cầu tổ chức đám cưới</span><span data-l="fr">Décrire votre projet de mariage</span></span><button class="pl-x" type="button" aria-label="Đóng / Fermer">×</button></div><iframe id="plFrame" title="Form wedding planning" loading="lazy"></iframe></div></div>
 <script>(function(){const m=document.getElementById('plModal');function c(){m.hidden=true;document.body.style.overflow='';document.getElementById('plFrame').src='about:blank'}m.querySelector('.pl-x').onclick=c;m.addEventListener('click',e=>{if(e.target===m)c()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!m.hidden)c()})})();</script>
+<!-- Scroll animations: content fades/slides in as it enters the viewport. Off for prefers-reduced-motion and print. -->
+<style>
+@media screen and (prefers-reduced-motion:no-preference){
+  html.mo-on .mo{opacity:0;transform:translateY(22px);transition:opacity .75s ease,transform .8s cubic-bezier(.2,.7,.2,1);transition-delay:var(--mo-d,0ms)}
+  html.mo-on .mo.mo-l{transform:translateX(-16px)}
+  html.mo-on .mo.mo-s{transform:scale(.96)}
+  html.mo-on .mo.in{opacity:1;transform:none}
+  html.mo-on .mo.mo-now{transition:none}
+  /* gold ornament lines grow out from the diamond */
+  html.mo-on .orn.mo{opacity:1;transform:none}
+  html.mo-on .orn.mo::before,html.mo-on .orn.mo::after{transform:scaleX(0);transition:transform .9s cubic-bezier(.2,.7,.2,1) calc(var(--mo-d,0ms) + 120ms)}
+  html.mo-on .orn.mo::before{transform-origin:right}
+  html.mo-on .orn.mo::after{transform-origin:left}
+  html.mo-on .orn.mo i{transform:rotate(45deg) scale(0);transition:transform .5s cubic-bezier(.3,1.6,.5,1) var(--mo-d,0ms)}
+  html.mo-on .orn.mo.in::before,html.mo-on .orn.mo.in::after{transform:none}
+  html.mo-on .orn.mo.in i{transform:rotate(45deg)}
+  /* hero intro on each page */
+  html.mo-on .hero .htxt>*{animation:mo-up .9s cubic-bezier(.2,.7,.2,1) both}
+  html.mo-on .hero .htxt>:nth-child(2){animation-delay:.15s}
+  html.mo-on .hero .htxt>:nth-child(3){animation-delay:.28s}
+  html.mo-on .hero .htxt>:nth-child(4){animation-delay:.4s}
+  html.mo-on .hero .lucle{transform-origin:50% -80px;animation:mo-swing 1.8s cubic-bezier(.3,.8,.3,1) .1s both}
+  html.mo-on .hero .lucle li{animation:mo-left .6s cubic-bezier(.2,.7,.2,1) both}
+  html.mo-on .hero .lucle li:nth-child(1){animation-delay:.7s}
+  html.mo-on .hero .lucle li:nth-child(2){animation-delay:.8s}
+  html.mo-on .hero .lucle li:nth-child(3){animation-delay:.9s}
+  html.mo-on .hero .lucle li:nth-child(4){animation-delay:1s}
+  html.mo-on .hero .lucle li:nth-child(5){animation-delay:1.1s}
+  html.mo-on .hero .lucle li:nth-child(6){animation-delay:1.2s}
+  html.mo-on .hero .lucle li:nth-child(n+7){animation-delay:1.3s}
+  html.mo-on .hero.mo-skip .htxt>*,html.mo-on .hero.mo-skip .lucle,html.mo-on .hero.mo-skip .lucle li{animation:none}
+}
+@keyframes mo-up{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@keyframes mo-left{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+@keyframes mo-swing{0%{opacity:0;transform:translateY(-40px) rotate(-4deg)}30%{opacity:1;transform:translateY(0) rotate(2.2deg)}55%{transform:rotate(-1.1deg)}78%{transform:rotate(.45deg)}100%{transform:none}}
+@media print{.mo{opacity:1!important;transform:none!important;transition:none!important}}
+</style>
+<script>
+(function(){
+  if(!('IntersectionObserver' in window))return;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  var root=document.documentElement;root.classList.add('mo-on');
+  // [selector, variant]
+  var T=[
+    ['.sheet>h2,.sheet>h3,.sheet-lede,.sheet>p,.subhead>h2,.subhead>p,.sec-h,.purpose .box,.related,.tbl-wrap,.chap-nav,.ffoot .btn',''],
+    ['.orn:not(.hero .orn)',''],
+    ['.entries>.entry,.gloss>.card,.cgrid>.card,.stats>.stat,.info>.r,.note,.check,.planner>*,.contact>*',''],
+    ['ol.steps>li,.check>label','mo-l'],
+    ['table.cmp tbody tr','mo-l']
+  ];
+  var lastNav=Date.now();
+  var io=new IntersectionObserver(function(es){
+    var vis=es.filter(function(e){return e.isIntersecting});
+    vis.sort(function(a,b){return a.boundingClientRect.top-b.boundingClientRect.top||a.boundingClientRect.left-b.boundingClientRect.left});
+    vis.forEach(function(e,i){
+      var el=e.target;el.style.setProperty('--mo-d',Math.min(i*70,490)+'ms');
+      el.classList.add('in');io.unobserve(el);
+    });
+  },{rootMargin:'0px 0px -8% 0px',threshold:.08});
+  function scan(fromNav){
+    var vh=innerHeight;
+    document.querySelectorAll('.hero').forEach(function(h){if(h.dataset.mo)return;h.dataset.mo='1';if(!fromNav)h.classList.add('mo-skip')});
+    T.forEach(function(t){
+      document.querySelectorAll(t[0]).forEach(function(el){
+        if(el.dataset.mo)return;el.dataset.mo='1';
+        // re-renders after typing or clicking: show what is already on screen at once, no flicker
+        if(!fromNav){var r=el.getBoundingClientRect();if(r.top<vh&&r.bottom>0){return}}
+        el.classList.add('mo');if(t[1])el.classList.add(t[1]);io.observe(el);
+      });
+    });
+  }
+  var q=0;function later(){if(q)return;q=requestAnimationFrame(function(){q=0;scan(Date.now()-lastNav<700)})}
+  addEventListener('hashchange',function(){var a=(location.hash.split('/')[1]||''),b=(later.r||'');later.r=a;if(a!==b)lastNav=Date.now()});
+  later.r=(location.hash.split('/')[1]||'');
+  new MutationObserver(later).observe(document.body,{childList:true,subtree:true});
+  addEventListener('beforeprint',function(){document.querySelectorAll('.mo').forEach(function(el){el.classList.add('in')})});
+  scan(true);
+})();
+</script>
 </body>
 </html>
